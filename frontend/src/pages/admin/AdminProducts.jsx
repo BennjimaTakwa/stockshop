@@ -8,6 +8,7 @@ const AdminProducts = () => {
   const [suppliers, setSuppliers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [initialStock, setInitialStock] = useState(null);
   const [error, setError] = useState("");
 
   const loadProducts = async () => {
@@ -49,6 +50,7 @@ const AdminProducts = () => {
   const resetForm = () => {
     setForm(emptyForm);
     setEditingId(null);
+    setInitialStock(null);
   };
 
   const handleEdit = (product) => {
@@ -60,6 +62,15 @@ const AdminProducts = () => {
       suppliers: product.suppliers.map((supplier) => supplier._id),
     });
     setEditingId(product._id);
+    setInitialStock(product.stock);
+  };
+
+  // After a conflict: put the current stock in the form, keep the other changes.
+  const refreshStock = async () => {
+    const response = await api.get(`/products/${editingId}`);
+    setForm((currentForm) => ({ ...currentForm, stock: response.data.stock }));
+    setInitialStock(response.data.stock);
+    await loadProducts();
   };
 
   const handleSubmit = async (event) => {
@@ -68,6 +79,15 @@ const AdminProducts = () => {
 
     // Inputs give strings, the API expects numbers.
     const data = { ...form, price: Number(form.price), stock: Number(form.stock) };
+
+    if (editingId) {
+      if (data.stock === initialStock) {
+        // Not modified: an order may have changed it since the form was opened.
+        delete data.stock;
+      } else {
+        data.expectedStock = initialStock;
+      }
+    }
 
     try {
       if (editingId) {
@@ -79,6 +99,10 @@ const AdminProducts = () => {
       await loadProducts();
     } catch (error) {
       setError(getErrorMessage(error));
+
+      if (editingId && error.response?.status === 409) {
+        await refreshStock().catch((error) => setError(getErrorMessage(error)));
+      }
     }
   };
 
