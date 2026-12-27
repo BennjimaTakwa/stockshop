@@ -44,13 +44,21 @@ const createOrder = async (req, res) => {
         return res.status(409).json({ message: "Produit introuvable ou stock insuffisant" });
       }
 
-      // The price comes from the database, never from the client.
+      // The saved price comes from the database, never from the client.
       orderItems.push({
         product: product._id,
         name: product.name,
         price: product.price,
         quantity: item.quantity,
       });
+
+      // The client can send the price it displayed, only to detect a change.
+      if (item.price !== undefined && item.price !== product.price) {
+        await restoreStock(orderItems);
+        return res.status(409).json({
+          message: "Le prix d'un article a changé. Vérifiez le nouveau total puis commandez à nouveau.",
+        });
+      }
     }
 
     const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);

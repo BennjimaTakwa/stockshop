@@ -45,7 +45,7 @@ erDiagram
 
 - **Prix figé :** le nom et le prix sont copiés dans la commande. L'historique reste exact si le produit change ou disparaît.
 - **Stock sûr :** la vérification et la diminution du stock se font dans une seule opération MongoDB. Deux clients ne peuvent pas acheter le même dernier article.
-- **Prix calculé par le backend :** le client envoie seulement les identifiants et les quantités.
+- **Prix calculé par le backend :** le client envoie les identifiants, les quantités et le prix affiché. Ce prix sert seulement à refuser la commande s'il a changé ; le prix enregistré vient toujours de la base.
 - **Suppression contrôlée :** un fournisseur lié à un produit ne peut pas être supprimé.
 
 ## 5. Sécurité

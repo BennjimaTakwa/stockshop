@@ -4,7 +4,7 @@ import api, { getErrorMessage } from "../api/axios.js";
 import { useCart } from "../context/CartContext.jsx";
 
 const Cart = () => {
-  const { items, changeQuantity, removeFromCart, clearCart } = useCart();
+  const { items, changeQuantity, removeFromCart, refreshCart, clearCart } = useCart();
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const navigate = useNavigate();
@@ -17,12 +17,22 @@ const Cart = () => {
     setSending(true);
 
     try {
-      const orderItems = items.map((item) => ({ product: item.product, quantity: item.quantity }));
+      const orderItems = items.map((item) => ({
+        product: item.product,
+        quantity: item.quantity,
+        price: item.price,
+      }));
       await api.post("/orders", { items: orderItems });
       clearCart();
       navigate("/orders");
     } catch (error) {
       setError(getErrorMessage(error));
+
+      // A price or a stock has changed: display the current values.
+      if (error.response?.status === 409) {
+        await api.get("/products").then((response) => refreshCart(response.data)).catch(() => {});
+      }
+
       setSending(false);
     }
   };
