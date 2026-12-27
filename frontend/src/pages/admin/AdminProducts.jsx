@@ -115,6 +115,12 @@ const AdminProducts = () => {
 
     try {
       await api.delete(`/products/${productId}`);
+
+      // The form must not keep editing something that no longer exists.
+      if (productId === editingId) {
+        resetForm();
+      }
+
       await loadProducts();
     } catch (error) {
       setError(getErrorMessage(error));

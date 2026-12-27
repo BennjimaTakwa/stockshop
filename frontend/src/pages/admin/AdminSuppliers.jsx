@@ -63,6 +63,12 @@ const AdminSuppliers = () => {
 
     try {
       await api.delete(`/suppliers/${supplierId}`);
+
+      // The form must not keep editing something that no longer exists.
+      if (supplierId === editingId) {
+        resetForm();
+      }
+
       await loadSuppliers();
     } catch (error) {
       setError(getErrorMessage(error));
